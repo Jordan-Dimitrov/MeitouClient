@@ -415,7 +415,9 @@ public sealed class CharacterStats
     /// </summary>
     static float RatedBy(float rate, float stat, float amount, float cap)
     {
-        if (rate == 1 || !(amount > 0 && amount <= MaxCoreGain)) return amount;
+        if (!(amount > 0)) return amount;
+        amount = MathF.Min(amount, MaxCoreGain);
+        if (rate == 1) return amount;
         if (rate > 1 && stat >= cap) return amount;
 
         return MathF.Min(amount * rate, MaxCoreGain);
