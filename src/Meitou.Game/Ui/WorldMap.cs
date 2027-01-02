@@ -2610,6 +2610,11 @@ sealed class WorldMap(PlayerInterface player)
 
             var into = player.InventoryWindows.InventoryOwner()?.Id ?? CharacterId.None;
 
+            // Buying into an animal: if an animal's inventory window (pinned) is open,
+            // the bought items go into the animal's backpack instead of the customer's.
+            var animal = OpenAnimalInventory();
+            if (animal is { } a) into = a.Id;
+
             player.Say(new BuyItem(stock.Token, shift ? stock.Quantity : 1)
             {
                 Tick = player.Session.CommandTick,
@@ -2699,6 +2704,22 @@ sealed class WorldMap(PlayerInterface player)
             }
         }
 
+        return null;
+    }
+
+    /// <summary>
+    /// The character of an open pinned animal inventory window, if any: the player can pin an animal's inventory beside the trade window
+    /// and buy stock straight into the animal's backpack instead of their own (<see cref="BuyItem.Into"/>).
+    /// </summary>
+    CharacterSnapshot? OpenAnimalInventory()
+    {
+        var snapshot = player.Session.CurrentSnapshot;
+        foreach (var (slot, characterId) in player.InventoryWindows.PinnedInventories)
+        {
+            if (!player.FaithfulScreens.IsOpen(slot)) continue;
+            if (snapshot.Characters.FirstOrDefault(c => c.Id == characterId) is { } owner && TradeWindows.IsAnimal(owner))
+                return owner;
+        }
         return null;
     }
 

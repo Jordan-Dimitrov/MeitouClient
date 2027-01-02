@@ -2305,7 +2305,19 @@ public sealed class TradeSystem : ITickSystem, ITradeSource
         var receipt = Receipt(world, w, m, item, units, false, shop.Terms, squad.Faction);
         long price = Price(world, w, m, item, units, false, shop.Terms, squad.Faction);
         var stock = shop.Window;
-        int placed = PutInOrder(item, units, back.Units, receipt, (bought, n) => PutBought(buy, stock, item, bought, n, receipt, cold));
+
+        // The customer pays; bought items go into the target character's inventory when
+        // <see cref="BuyItem.Into"/> is set (buying straight into an animal from a shop).
+        CharacterCold targetCold = cold;
+        if (buy.Into is { } intoId && !intoId.IsNone
+            && world.Characters.TryResolveNext(intoId, out int intoIdx)
+            && world.Characters.Cold(intoIdx) is { } intoCold
+            && intoCold.Inventory is not null)
+        {
+            targetCold = intoCold;
+        }
+
+        int placed = PutInOrder(item, units, back.Units, receipt, (bought, n) => PutBought(buy, stock, item, bought, n, receipt, targetCold));
 
         if (placed == 0)
         {
