@@ -823,8 +823,13 @@ sealed class ProductionWindows(PlayerInterface player)
     {
         if (ProductionSystem.IsNatural(site) || ProductionSystem.IsTownWork(site)) return false;
 
-        var building = player.Session.CurrentSnapshot.Buildings.FirstOrDefault(s => s.Id == site);
-        return building is not null && building.Owner == player.Viewer.Faction;
+        var snapshot = player.Session.CurrentSnapshot;
+        var building = snapshot.Buildings.FirstOrDefault(s => s.Id == site);
+        if (building is null) return false;
+        if (building.Owner == player.Viewer.Faction) return true;
+
+        // Allied faction members may use allied buildings (item furnace, shop stock, etc.)
+        return DiplomacySection.IsTacticalAlly(snapshot, player.Viewer.Faction, building.Owner);
     }
 
     /// <summary>

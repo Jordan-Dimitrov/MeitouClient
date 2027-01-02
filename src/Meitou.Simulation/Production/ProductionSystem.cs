@@ -766,10 +766,15 @@ public sealed partial class ProductionSystem : ITickSystem, ITaskOwner, ITaskHan
                     SetStorageShopStock(world, set);
                     break;
                 case IncinerateFurnace burn when world.Machines.Find(burn.Site) is { Data.IsFurnace: true } furnace
-                    && Site(world, burn.Site) is { Complete: true } lit && lit.Owner == world.Players.FactionIndexOf(burn):
-                    Incinerate(furnace);
-                    world.Machines.Touch();
-                    inventoryChanged = true;
+                    && Site(world, burn.Site) is { Complete: true } lit:
+                    int viewer = world.Players.FactionIndexOf(burn);
+                    if (lit.Owner == viewer
+                        || _towns?.Relations is { } rel && rel.Contains(lit.Owner) && rel.Contains(viewer) && rel.IsAlly(lit.Owner, viewer))
+                    {
+                        Incinerate(furnace);
+                        world.Machines.Touch();
+                        inventoryChanged = true;
+                    }
                     break;
             }
         }
